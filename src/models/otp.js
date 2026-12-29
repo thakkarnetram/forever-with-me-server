@@ -1,27 +1,15 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose');
 
+// One document per email. It outlives the code so the hourly limit holds.
 const otpSchema = new mongoose.Schema({
-    email:{
-      type:String,
-      require:true
-    },
-    otp:{
-        type:String,
-        require:true
-    },
-    isUsed : {
-        type:Boolean
-    },
-    expiresAt: {
-        type: Date,
-        required: true,
-    },
-    createdAt:{
-        type:Date,
-        default:Date.now()
-    }
-})
-otpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+  emailHash: {type: String, required: true, unique: true},
+  codeHash: String,
+  expiresAt: Date,
+  attempts: {type: Number, default: 0},
+  lastSentAt: Date,
+  windowStart: Date,
+  sentInWindow: {type: Number, default: 0},
+  purgeAt: {type: Date, index: {expires: 0}},
+});
 
-const OTP = mongoose.model("otp",otpSchema);
-module.exports = OTP;
+module.exports = mongoose.model('Otp', otpSchema);

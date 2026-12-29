@@ -1,21 +1,13 @@
-const express = require("express");
-const body_parser = require("body-parser")
-const cors = require("cors")
-const mongo = require('./src/utils/mongoConnection')
-const authRouter = require('./src/routers/authRouter')
-const memoryRouter = require('./src/routers/memoryRouter')
-const journalRouter = require("./src/routers/journalRouter")
+const mongoose = require('mongoose');
+const env = require('./src/config/env');
+const app = require('./src/app');
 
-const app = express();
-app.use(body_parser.json())
-app.use(cors())
+const start = async () => {
+  await mongoose.connect(env.atlasUri);
+  app.listen(env.port, () => console.log(`Server is running on port ${env.port}`));
+};
 
-// routers
-app.use('/',authRouter)
-app.use('/',memoryRouter)
-app.use('/',journalRouter)
-
-const PORT = process.env.PORT || 8082
-app.listen(PORT,()=>{
-    console.log(`Server is running on PORT -> ${PORT}`)
-})
+start().catch(err => {
+  console.error('Could not start:', err.message);
+  process.exit(1);
+});
