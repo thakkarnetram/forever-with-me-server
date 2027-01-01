@@ -1,0 +1,66 @@
+name: CI Reusable
+
+on:
+  workflow_call:
+    inputs:
+      force_full:
+        description: Run every test instead of only the ones linked to the change.
+        type: boolean
+        default: false
+
+# Both jobs always run and report a result, so they can be required checks.
+# Choosing which tests to run happens inside the Tests job.
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Choose tests
+        id: choose
+        shell: bash
+        env:
+          FORCE_FULL: ${{ inputs.force_full }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # No usable starting point (such as a new branch) means run everything.
+          # --no-renames lists both the old and the new path of a moved file.
+          if [ "$FORCE_FULL" != "true" ] && git diff --name-only --no-renames "$BASE...HEAD" > "$RUNNER_TEMP/changed.txt"; then
+            echo "Changed files:"; cat "$RUNNER_TEMP/changed.txt"
+            tests=$(node .github/scripts/affected-tests.js < "$RUNNER_TEMP/changed.txt")
+          else
+            tests=ALL
+          fi
+          echo "Tests to run: ${tests:-none}"
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+      - if: steps.choose.outputs.tests != ''
+        run: npm ci
+      - if: steps.choose.outputs.tests != ''
+        name: Run tests
+        shell: bash
+        env:
+          TESTS: ${{ steps.choose.outputs.tests }}
+        run: |
+          if [ "$TESTS" = "ALL" ]; then
+            npm test
+          else
+            npm test -- $TESTS
+          fi

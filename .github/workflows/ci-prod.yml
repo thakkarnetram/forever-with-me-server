@@ -1,0 +1,21 @@
+name: CI Prod
+
+# Always runs everything.
+on:
+  push:
+    branches: [prod]
+  pull_request:
+    branches: [prod]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci-reusable.yml
+    with:
+      force_full: true
