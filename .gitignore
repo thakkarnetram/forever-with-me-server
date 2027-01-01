@@ -18,3 +18,6 @@ build
 .DS_Store
 .env.prod.prod
 npm-debug.log
+
+# private keys
+*.pem

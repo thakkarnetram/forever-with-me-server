@@ -31,6 +31,28 @@ const open = (key, sealed, context) => {
 const encryptText = (key, text, context) => seal(key, Buffer.from(text, 'utf8'), context);
 const decryptText = (key, sealed, context) => open(key, sealed, context).toString('utf8');
 
+// The same for pictures, kept as bytes: base64 would take a third more space.
+// Layout: version (1 byte), iv (12), tag (16), then the encrypted picture.
+const encryptBytes = (key, bytes, context) => {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  cipher.setAAD(Buffer.from(context));
+  const body = Buffer.concat([cipher.update(bytes), cipher.final()]);
+  return Buffer.concat([Buffer.from([1]), iv, cipher.getAuthTag(), body]);
+};
+
+const decryptBytes = (key, sealed, context) => {
+  if (sealed[0] !== 1) {
+    throw new Error('Unknown encryption version');
+  }
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, sealed.subarray(1, 13), {
+    authTagLength: 16,
+  });
+  decipher.setAAD(Buffer.from(context));
+  decipher.setAuthTag(sealed.subarray(13, 29));
+  return Buffer.concat([decipher.update(sealed.subarray(29)), decipher.final()]);
+};
+
 // Each user's data key is stored wrapped twice. The master key (on the server)
 // is used day to day. The recovery copy can only be opened with the private
 // key, which is kept offline.
@@ -65,6 +87,8 @@ const sameHash = (a, b) =>
 module.exports = {
   encryptText,
   decryptText,
+  encryptBytes,
+  decryptBytes,
   createDataKey,
   unwrapDataKey,
   recoverDataKey,

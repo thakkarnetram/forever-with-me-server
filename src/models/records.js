@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const {z} = require('zod');
 
-// Everything a person saves. Ids are made on the phone so saving works offline.
+// Everything a person saves, except the pictures themselves (see photo.js). Ids are made on the phone so saving works offline.
 // Deleted records stay as empty markers so other devices learn about the delete.
 const recordSchema = () => {
   const schema = new mongoose.Schema(
@@ -9,6 +9,7 @@ const recordSchema = () => {
       _id: String,
       owner: {type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true},
       lovedOneId: String,
+      photoId: String,
       fields: {type: Map, of: String}, // every value encrypted
       createdAt: Date,
       updatedAt: Date,
@@ -29,6 +30,7 @@ const partialDate = z
 const KINDS = {
   lovedOnes: {
     path: 'loved-ones',
+    hasPhoto: true,
     model: mongoose.model('LovedOne', recordSchema()),
     fields: z.object({
       name: z.string().trim().min(1).max(100),
@@ -47,6 +49,27 @@ const KINDS = {
       language: optionalText(20),
       meaning: optionalText(2000),
       context: optionalText(500),
+    }),
+  },
+  // A photo with its story, or a story on its own.
+  memories: {
+    path: 'memories',
+    belongsToLovedOne: true,
+    hasPhoto: true,
+    model: mongoose.model('Memory', recordSchema()),
+    fields: z.object({
+      text: optionalText(4000),
+      date: partialDate,
+      place: optionalText(100),
+    }),
+  },
+  // A letter without a person is one the writer wrote to themselves.
+  letters: {
+    path: 'letters',
+    belongsToLovedOne: 'optional',
+    model: mongoose.model('Letter', recordSchema()),
+    fields: z.object({
+      text: z.string().trim().min(1).max(20000),
     }),
   },
 };
