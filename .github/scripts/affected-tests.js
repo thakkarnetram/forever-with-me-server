@@ -13,9 +13,12 @@ const COVERED_BY = {
   'src/models/otp.js': ['auth', 'rateLimits'],
   'src/models/session.js': ['auth', 'account'],
   'src/services/mailer.js': ['auth'],
-  'src/controllers/recordController.js': ['records', 'sync', 'privacy'],
-  'src/routers/recordRouter.js': ['records', 'sync', 'privacy'],
-  'src/models/records.js': ['records', 'sync', 'privacy', 'account'],
+  'src/controllers/recordController.js': ['records', 'sync', 'privacy', 'photos'],
+  'src/routers/recordRouter.js': ['records', 'sync', 'privacy', 'photos'],
+  'src/models/records.js': ['records', 'sync', 'privacy', 'account', 'photos'],
+  'src/controllers/photoController.js': ['photos', 'privacy', 'account'],
+  'src/routers/photoRouter.js': ['photos', 'privacy', 'account'],
+  'src/models/photo.js': ['photos', 'privacy', 'account'],
 };
 const NO_TESTS = [/\.md$/, /^\.idea\//, /^\.env\.example$/, /^\.gitignore$/];
 

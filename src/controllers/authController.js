@@ -5,6 +5,7 @@ const {z} = require('zod');
 const env = require('../config/env');
 const User = require('../models/user');
 const Otp = require('../models/otp');
+const Photo = require('../models/photo');
 const Session = require('../models/session');
 const {KINDS} = require('../models/records');
 const secure = require('../crypto/crypto');
@@ -167,6 +168,7 @@ exports.deleteAccount = async (req, res) => {
   await req.user.deleteOne();
   await Promise.all([
     Session.deleteMany({user: owner}),
+    Photo.deleteMany({owner}),
     ...Object.values(KINDS).map(kind => kind.model.deleteMany({owner})),
   ]);
   res.status(204).end();

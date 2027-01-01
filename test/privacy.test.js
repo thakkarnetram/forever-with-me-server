@@ -15,12 +15,17 @@ test('nothing personal is readable in the database', async () => {
     .send({lovedOneId: personId, text: 'ચિંતા ના કર', language: 'gu', meaning: 'Do not worry'})
     .expect(200);
 
+  await api('put', `/memories/${uuid()}`, token)
+    .send({lovedOneId: personId, text: 'Diwali terrace', place: 'Ahmedabad'})
+    .expect(200);
+  await api('put', `/letters/${uuid()}`, token).send({text: 'Dear diary'}).expect(200);
+
   let dump = '';
   for (const {name} of await mongoose.connection.db.listCollections().toArray()) {
     dump += JSON.stringify(await mongoose.connection.db.collection(name).find().toArray());
   }
   expect(dump).toContain(personId); // the records really are in what we searched
-  for (const word of ['Kamla', 'grandmother', '1941"', 'ચિંતા', 'worry']) {
+  for (const word of ['Kamla', 'grandmother', '1941"', 'ચિંતા', 'worry', 'Diwali', 'Ahmedabad', 'diary']) {
     expect(dump).not.toContain(word);
   }
 
@@ -42,7 +47,7 @@ test('one account can never see or change another', async () => {
     .expect(422);
 
   const theirs = await api('get', '/sync', b.token).expect(200);
-  expect(theirs.body.changes).toEqual({lovedOnes: [], sayings: []});
+  expect(theirs.body.changes).toEqual({lovedOnes: [], sayings: [], memories: [], letters: []});
   const mine = await api('get', '/sync', a.token).expect(200);
   expect(mine.body.changes.lovedOnes[0].name).toBe('Kamla');
 });
