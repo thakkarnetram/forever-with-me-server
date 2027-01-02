@@ -1,14 +1,16 @@
 const path = require('path');
 
+// .env holds the live settings and .env.dev the development ones.
+const file = process.env.NODE_ENV === 'production' ? '.env' : '.env.dev';
 if (process.env.NODE_ENV !== 'test') {
-  require('dotenv').config({path: path.join(__dirname, '../../.env.dev'), quiet: true});
+  require('dotenv').config({path: path.join(__dirname, '../..', file), quiet: true});
 }
 
 const REQUIRED = ['ATLAS_URI', 'SECRET_KEY', 'MASTER_KEY', 'INDEX_KEY', 'RECOVERY_PUBLIC_KEY'];
 
 const missing = REQUIRED.filter(name => !process.env[name]);
 if (missing.length) {
-  throw new Error(`Missing in .env.dev: ${missing.join(', ')}. See .env.example.`);
+  throw new Error(`Missing in ${file}: ${missing.join(', ')}. See .env.example.`);
 }
 
 const key32 = name => {
